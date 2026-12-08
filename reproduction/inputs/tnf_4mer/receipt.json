@@ -1,0 +1,70 @@
+{
+  "scope": "Revised Fig. 5c with 4-mer K-means and UMAP on the verified notebook candidate cohort",
+  "input": "Archived notebook cohort 1000_0.csv",
+  "input_sha256": "658478594315c0e8768263e7e02a385a5648715812a72775adddd22f8ad1fc45",
+  "cohort_status": "Verified archived notebook input; exact publication scatter cohort remains unconfirmed",
+  "samples": 1000,
+  "sequence_length_bp": 1000,
+  "class_counts": {
+    "0": 100,
+    "1": 100,
+    "2": 100,
+    "3": 100,
+    "4": 100,
+    "5": 100,
+    "6": 100,
+    "7": 100,
+    "8": 100,
+    "9": 100
+  },
+  "frequency_rule": "256 oriented overlapping A/C/G/T 4-mers normalized by the valid-window count; rows with no valid windows retain the archived zero-vector convention",
+  "figure_colors": "Archived input phylum labels in sorted order, as in the archived embedding renderer",
+  "kmeans": {
+    "n_clusters": 10,
+    "random_state": 0,
+    "max_iter": 1000,
+    "init": "random",
+    "n_init": 3
+  },
+  "umap": {
+    "n_neighbors": 30,
+    "min_dist": 0.3,
+    "metric": "correlation",
+    "random_state": 42,
+    "n_jobs": 1
+  },
+  "metrics_on_same_cohort": {
+    "3": {
+      "features": 64,
+      "zero_valid_window_rows": [
+        138,
+        559
+      ],
+      "completeness": 0.25709626472034725,
+      "adjusted_rand_index": 0.1273470354794764
+    },
+    "4": {
+      "features": 256,
+      "zero_valid_window_rows": [
+        138,
+        559
+      ],
+      "completeness": 0.2675352785231233,
+      "adjusted_rand_index": 0.13761983510604997
+    }
+  },
+  "fig5d_archive_layer_sha256": "77d46cccba013ae89a3e5fb5b33a5b4998d359d6a5fcc5bb4a55504d286f6c1f",
+  "software": {
+    "numpy": "1.26.4",
+    "scipy": "1.12.0",
+    "scikit-learn": "1.4.2",
+    "matplotlib": "3.7.4",
+    "umap-learn": "0.5.6",
+    "numba": "0.59.1"
+  },
+  "outputs_sha256": {
+    "Fig5c.pdf": "c7b76f7e5d33d30d0d31fbf27dcc9d9197a1ad7f6243088e23d64ca767026c7c",
+    "Fig5cd.pdf": "c197ff8492121275f96de5306574d256facbad0b90a2e69fa7c0a8db0ca9b70f",
+    "Fig5c_points.csv": "bea2bd556675d9d273df73e6b7a08eae0f4de502a7f825c414b072ec8ebb0f3b"
+  }
+}

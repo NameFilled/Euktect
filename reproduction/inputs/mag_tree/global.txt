@@ -1,0 +1,8 @@
+total_plotted_degrees	330
+start_rotation	90
+clade_marker_size	10
+clade_marker_shape	.
+annotation_background_separation	-0.03
+annotation_background_offset	0.00
+annotation_background_width	0.20
+annotation_legend_font_size	24	

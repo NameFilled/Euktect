@@ -1,0 +1,6 @@
+accession,subtype,seq_num,annot_seq,unannot_seq_num
+SRR25395417,cheese_before_ripening;rind,1327,1319,8
+SRR25395416,cheese_before_ripening;rind,936,929,7
+SRR25394973,cheese_after_ripening;rind,813,225,588
+SRR25395337,cheese_after_ripening;core,717,385,332
+SRR25394970,cheese_after_ripening;rind,691,233,458

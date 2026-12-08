@@ -1,0 +1,12 @@
+contrast,display_order,pathway_id,pathway,status,mapped_query_kos,hit_kos,gene_ratio,p_adjust
+CARR-CBRR,1,ko04113,Meiosis,significant,801,24,0.0299625468164794,1.6934406049652885e-07
+CARR-CBRR,2,ko03015,mRNA surveillance pathway,significant,801,18,0.02247191011235955,3.857487855773866e-07
+CARR-CBRR,3,ko00510,N-Glycan biosynthesis,significant,801,13,0.016229712858926344,7.633565308183805e-05
+CARR-CBRR,4,ko03013,Nucleocytoplasmic transport,significant,801,25,0.031210986267166042,2.684452757247266e-08
+CARR-CBRR,5,ko04114,Oocyte meiosis,significant,801,17,0.02122347066167291,5.3459088355956934e-05
+CARR-CBRR,6,ko04146,Peroxisome,significant,801,17,0.02122347066167291,2.2126806771503795e-05
+CARR-CBRR,7,ko03010,Ribosome,significant,801,28,0.03495630461922597,3.857487855773866e-07
+CARR-CBRR,8,ko03040,Spliceosome,significant,801,28,0.03495630461922597,2.684452757247266e-08
+CARR-CBRR,9,ko04120,Ubiquitin mediated proteolysis,significant,801,26,0.03245942571785269,1.0710737832593529e-06
+CARR-CBRR,10,ko00280,"Valine, leucine and isoleucine degradation",significant,801,16,0.019975031210986267,5.1503828013584704e-05
+CARC-CBRC,1,,,no_displayable_pathways,31,,,

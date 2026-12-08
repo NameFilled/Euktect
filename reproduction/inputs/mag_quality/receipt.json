@@ -1,0 +1,27 @@
+{
+  "panel_order": {
+    "a": "MQ",
+    "b": "LQ",
+    "c": "successful thresholds",
+    "d": "successful file-byte reductions"
+  },
+  "source_cohort_receipt_sha256": "d1fd78ca8728780b99c6b0ab5f2cf30fdea6637e87d4438e666f625c3efff489",
+  "tables": {
+    "mq_stats.csv": {
+      "rows": 20,
+      "sha256": "7d6b7ab5c1e239a7457730bf840e6e876bf3d703aafea53eaed7ca8ee616b3eb"
+    },
+    "lq_stats.csv": {
+      "rows": 407,
+      "sha256": "34fdcd45854aface35b2710683a64a45a7b87d6c846b2f25340be56e8948e809"
+    },
+    "all_updated.csv": {
+      "rows": 249,
+      "sha256": "3428221c9c2c9c8da8ddf8ead761683d225750a51f4ab6be34e22953ef1de0fb"
+    },
+    "merged_data.csv": {
+      "rows": 249,
+      "sha256": "842390dcc55dffd32e6a6dc1ab860b75aa7c02a324d41fce470ec43bf6b04be3"
+    }
+  }
+}

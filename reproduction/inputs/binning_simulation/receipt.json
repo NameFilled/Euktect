@@ -1,0 +1,15 @@
+{
+  "scope": "Archived PNG layer and count aggregation",
+  "archive_sha256": {
+    "sorted.csv": "88012982590242d98a40319fbd808ae8cf122d1fd0caaaa1f66421b0f59a6694",
+    "simulated_result.csv": "2c0674514f6b125aca27807cbb4dedb7055343412b87f887646e91ae9bfe0353",
+    "sorted_data.csv": "46f6a0a75e4931e82ca557c79faf1b7d367bcc5c425e1ca67be0047469f9c349",
+    "plot.ipynb": "ae424287034ac64ad080b8a1ec07068103ba88647cc430f513ce31ce103a3ce3"
+  },
+  "published_records": 50,
+  "archive_records": 100,
+  "layer_cell_index": 3,
+  "layer_sha256": "95a8fdd9269d2b7e24187a1b891c29f057fe81e19b577cf22753a786ca814680",
+  "summary_sha256": "27ca9da83d74b332eab26348dab5462deb2761b73a2c96223dc4f01686dbe0f7",
+  "error_bars": "Component sample SE; bacterial SE centered at the full stack height"
+}

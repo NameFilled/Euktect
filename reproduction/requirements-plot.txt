@@ -1,0 +1,8 @@
+# Use Python 3.11 for the pinned Fig. 5c numerical stack.
+numpy==1.26.4
+scipy==1.12.0
+scikit-learn==1.4.2
+matplotlib==3.7.4
+umap-learn==0.5.6
+numba==0.59.1
+Pillow>=10,<13

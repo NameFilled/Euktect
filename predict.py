@@ -1,223 +1,156 @@
-"""
-DNA Sequence Prediction Script with Euktect Model
-Version: 1.0
-Features:
-- Processes FASTA input files
-- Supports configurable model parameters
-- Enables GPU acceleration
-- Implements sequence chunking for long sequences
-- Generates CSV reports with prediction probabilities
-"""
+"""Predict Euktect classes from FASTA and write a refinement-compatible CSV."""
+
+import argparse
+from collections import Counter
+import csv
+from pathlib import Path
+import sys
+from tempfile import NamedTemporaryFile
 
 import torch
-import argparse
-import os
-import sys
-import yaml
-import csv
-import numpy as np
-from pyfaidx import Fasta  # For efficient FASTA file parsing
-from tqdm import tqdm  # For progress bar visualization
 
-# Add hyena-dna module to Python path
-sys.path.append(os.path.abspath("hyena-dna"))
-from src.models.sequence.long_conv_lm import DNAEmbeddingModel
-from src.tasks.decoders import SequenceDecoder
-from src.dataloaders.datasets.hg38_char_tokenizer import CharacterTokenizer
+from euktect.contig_policy import ARCHIVED_MQ_POLICY, CLASSES, contig_probabilities, contig_windows
+from euktect.fasta import fasta_records
+from euktect.models import bundle_model, load_config, load_model
 
-class ModelLoader:
-    """Handles model configuration, loading, and inference operations.
-    
-    Attributes:
-        cfg_path (str): Path to model configuration YAML file
-        ckp_path (str): Path to model checkpoint file
-        device (str): Computation device ('cuda' or 'cpu')
-        max_chunk (int): Maximum number of sequence chunks for processing
-        tokenizer: DNA sequence tokenizer
-        backbone: HyenaDNA model architecture
-        decoder: Prediction head for classification
-    """
 
-    def __init__(self, cfg_path, ckp_path, device, max_chunk=10):
-        """Initialize ModelLoader with configuration and hardware setup."""
-        self.cfg_path = cfg_path
-        self.ckp_path = ckp_path
-        self.device = device
-        self.max_chunk = max_chunk  # Maximum allowed sequence chunks
-        self.tokenizer = None
-        self.backbone = None
-        self.decoder = None
-        self.load_config()
-        self.load_model()
+BASES = bytes.maketrans(b"ACGT", bytes((7, 8, 9, 10)))
+HISTORICAL_BASES = bytes(dict(zip(b"ACGTN", range(7, 12))).get(i, 6) for i in range(256))
 
-    def load_config(self):
-        """Load model configuration from YAML file and initialize tokenizer."""
-        with open(self.cfg_path, 'r') as f:
-            cfg = yaml.load(f, Loader=yaml.FullLoader)
-        
-        self.model_cfg = cfg['model']
-        # Get maximum sequence length or default to 1000
-        self.max_seq_len = self.model_cfg['max_seq_len']
-        # Initialize DNA character tokenizer
-        self.tokenizer = CharacterTokenizer(
-            characters=['A', 'C', 'G', 'T', 'N'],  # DNA bases + unknown
-            model_max_length=self.max_seq_len + 2  # Add buffer for tokens
-        )
 
-    def load_model(self):
-        """Load model architecture and weights from checkpoint."""
-        # Initialize model components
-        self.backbone = DNAEmbeddingModel(**self.model_cfg, return_hidden_state=True)
-        self.decoder = SequenceDecoder(
-            self.model_cfg['d_model'],  # Input dimension
-            d_output=self.model_cfg["d_output"],  # Output classes
-            l_output=0,  # Output length (0 for classification)
-            mode='last'  # Use last position for classification
-        )
+def encode_native(sequence):
+    if sequence.translate(None, b"ACGT"):
+        raise ValueError("selected sequence contains bases outside A/C/G/T")
+    return sequence.translate(BASES)
 
-        # Load checkpoint and process state dict
-        state_dict = torch.load(self.ckp_path, map_location='cpu')
-        torch.nn.modules.utils.consume_prefix_in_state_dict_if_present(
-            state_dict["state_dict"], "model."
-        )
-        model_state_dict = state_dict["state_dict"]
 
-        # Extract decoder weights
-        decoder_state_dict = {
-            'output_transform.weight': model_state_dict.pop('decoder.0.output_transform.weight'),
-            'output_transform.bias': model_state_dict.pop('decoder.0.output_transform.bias')
-        }
+def benchmark_windows(sequence, width):
+    length = len(sequence)
+    if length not in (500, 1000, 1500):
+        raise ValueError("the published benchmark uses 500, 1000 or 1500 bp fragments")
+    if width == 500:
+        return [sequence[i:i + 500] for i in range(0, length, 500)]
+    if length <= width:
+        return [sequence]
+    return [sequence[:width], sequence[-width:]]
 
-        # Load weights into model components
-        self.decoder.load_state_dict(decoder_state_dict, strict=True)
-        self.backbone.load_state_dict(model_state_dict, strict=False)
 
-        # Move models to target device
-        self.backbone = self.backbone.to(self.device)
-        self.decoder = self.decoder.to(self.device)
+def historical_windows(sequence, width, limit):
+    full, remainder = divmod(len(sequence), width)
+    if not full:
+        return [sequence.ljust(width, b"N")]
+    windows = [sequence[start:start + width] for start in range(0, min(full, limit) * width, width)]
+    if remainder and full < limit:
+        windows.append(sequence[-width:])
+    return windows
 
-    def predict(self, seq_r):
-        """Run prediction on a DNA sequence.
-        
-        Args:
-            seq_r (str): Raw DNA sequence string
-            
-        Returns:
-            np.ndarray: Class probability distribution
-        """
-        # Sequence chunking logic for long sequences
-        if len(seq_r) <= self.max_seq_len:
-            seqs = [seq_r]
-        else:
-            seqs = []
-            num_subseq = len(seq_r) // self.max_seq_len
-            
-            if num_subseq < self.max_chunk:
-                # Split into full-length chunks
-                for x in range(1, num_subseq + 1):
-                    start = (x - 1) * self.max_seq_len
-                    end = x * self.max_seq_len
-                    seqs.append(seq_r[start:end])
-                # Add remaining sequence
-                if seq_r[num_subseq * self.max_seq_len:]:
-                    seqs.append(seq_r[len(seq_r) - self.max_seq_len:])
-            else:
-                # Take first max_chunk chunks
-                for x in range(1, self.max_chunk + 1):
-                    start = (x - 1) * self.max_seq_len
-                    end = x * self.max_seq_len
-                    seqs.append(seq_r[start:end])
 
-        sub_seq_preds = []
-        for seq in seqs:
-            # Pad short sequences with N's
-            seq = seq.ljust(self.max_seq_len, "N")
-            
-            with torch.no_grad():
-                # Tokenize and convert to tensor
-                tokenized = self.tokenizer.encode(seq)
-                inputs = torch.tensor([tokenized]).to(self.device)
-                
-                # Model inference
-                embedding, _ = self.backbone(inputs)
-                pred = self.decoder(embedding)
-                sub_seq_preds.append(pred)
-        
-        # Aggregate predictions
-        stacked_preds = torch.stack(sub_seq_preds)
-        seq_pred = torch.mean(stacked_preds, dim=0)  # Average predictions
-        probabilities = torch.softmax(seq_pred, dim=-1).cpu().numpy().flatten()
-        return probabilities
+def predict_fasta(args):
+    device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
+    torch.set_num_threads(min(4, torch.get_num_threads()))
+    if device.startswith("cuda"):
+        torch.backends.cuda.matmul.allow_tf32 = False
+        torch.backends.cudnn.allow_tf32 = False
+    if args.models_dir:
+        model_files = {width: bundle_model(args.models_dir, width) for width in (500, 1000, 1500)}
+        classes = len(CLASSES)
+        checkpoints = [path for path, _ in model_files.values()]
+        input_paths = [args.input, *checkpoints, *(path.with_suffix(".json") for path in checkpoints)]
+    else:
+        config_path = args.cfg or args.ckpt.with_suffix(".json")
+        config = load_config(args.ckpt, config_path)
+        classes = len(CLASSES) if config["runtime"] == "native" else config["classes"]
+        input_paths = [args.input, args.ckpt, config_path]
+    if any(args.output.resolve() == path.resolve() for path in input_paths):
+        raise ValueError("Output CSV must differ from every input file")
+    if args.benchmark_fragments and config["runtime"] != "native":
+        raise ValueError("--benchmark-fragments requires a revised superkingdom checkpoint")
+    models = {}
+    statuses = Counter()
+    staged = None
+    try:
+        with NamedTemporaryFile("w", encoding="utf-8", newline="", dir=args.output.parent,
+                                prefix=".euktect-", delete=False) as stream:
+            staged = Path(stream.name)
+            writer = csv.writer(stream)
+            writer.writerow(("sequence_id", *(f"label_{i}_probability" for i in range(classes)), "predict_label"))
+            with torch.inference_mode():
+                for identifier, sequence in fasta_records(args.input):
+                    try:
+                        if args.models_dir:
+                            width, windows = contig_windows(len(sequence), args.contig_policy)
+                            if width is None:
+                                statuses["skipped_le_500"] += 1
+                                continue
+                            tokens = [encode_native(sequence[start:stop]) for start, stop in windows]
+                            checkpoint, config = model_files[width]
+                        else:
+                            checkpoint = args.ckpt
+                            width = config["fragment_length_bp"]
+                            if config["runtime"] == "native":
+                                if args.benchmark_fragments:
+                                    tokens = [encode_native(window) for window in benchmark_windows(sequence, width)]
+                                else:
+                                    if len(sequence) != width:
+                                        raise ValueError(f"expected exactly {width} bp, found {len(sequence)}")
+                                    tokens = [encode_native(sequence)]
+                            else:
+                                tokens = [window.translate(HISTORICAL_BASES) + b"\x01"
+                                          for window in historical_windows(sequence, width, args.max_chunk)]
+                        if checkpoint not in models:
+                            models[checkpoint] = load_model(checkpoint, config, device)
+                        ids = torch.tensor([list(row) for row in tokens], dtype=torch.long, device=device)
+                        model = models[checkpoint]
+                        if args.benchmark_fragments:
+                            logits = model.head(model.backbone(ids).float().mean(dim=1)).float()
+                            probabilities = logits.softmax(dim=1).mean(dim=0).cpu().tolist()
+                        elif config["runtime"] == "native":
+                            logits = model(ids).float()
+                            probabilities = contig_probabilities(logits.cpu().tolist(), args.contig_policy)
+                        else:
+                            probabilities = model(ids).float().mean(dim=0).softmax(dim=0).cpu().tolist()
+                        label = max(range(classes), key=probabilities.__getitem__)
+                        writer.writerow((identifier, *probabilities, label))
+                        statuses["scored"] += 1
+                    except ValueError as exc:
+                        raise ValueError(f"FASTA record {identifier!r}: {exc}") from exc
+        if not statuses["scored"]:
+            raise ValueError("No FASTA records were scored")
+        staged.replace(args.output)
+    finally:
+        if staged is not None:
+            staged.unlink(missing_ok=True)
+    return statuses
 
-    def save_results_to_csv(self, sequence_id, probabilities, output_file):
-        """Save prediction results to CSV file.
-        
-        Args:
-            sequence_id (str): Unique sequence identifier
-            probabilities (np.ndarray): Class probability vector
-            output_file (str): Output CSV file path
-        """
-        # Generate CSV headers
-        label_headers = [f"label_{i}_probability" for i in range(len(probabilities))]
-        header = ["sequence_id"] + label_headers + ["predict_label"]
-        
-        # Create data row
-        predict_label = np.argmax(probabilities)
-        row = [sequence_id] + probabilities.tolist() + [predict_label]
-
-        # Write header if file doesn't exist
-        if not os.path.exists(output_file):
-            with open(output_file, 'w', newline='') as f:
-                writer = csv.writer(f)
-                writer.writerow(header)
-
-        # Append new row
-        with open(output_file, 'a', newline='') as f:
-            writer = csv.writer(f)
-            writer.writerow(row)
 
 def main():
-    """Main execution function for command-line interface."""
-    # Configure command-line arguments
-    parser = argparse.ArgumentParser(
-        description="DNA Sequence Classification with HyenaDNA",
-        formatter_class=argparse.ArgumentDefaultsHelpFormatter
-    )
-    parser.add_argument("--input", required=True, 
-                      help="Input FASTA file path")
-    parser.add_argument("--ckpt", required=True,
-                      help="Model checkpoint file path")
-    parser.add_argument("--cfg", required=True,
-                      help="Model configuration YAML file")
-    parser.add_argument("--output", required=True,
-                      help="Output CSV report path")
-    parser.add_argument("--max_chunk", type=int, default=10,
-                      help="Maximum sequence chunks for long reads")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input", required=True, type=Path, help="Input FASTA")
+    parser.add_argument("--output", required=True, type=Path, help="Output CSV")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--models-dir", type=Path, help="Extracted Figshare v2 model_ckpt_cfg for contig inference")
+    mode.add_argument("--ckpt", type=Path, help="Single Figshare v2 .pt or historical .ckpt")
+    parser.add_argument("--cfg", type=Path, help="Configuration file; .json inferred from .pt by default")
+    parser.add_argument("--device", help="Torch device, such as cpu or cuda:0")
+    parser.add_argument("--max_chunk", "--max-chunk", type=int, default=10, help="Historical model window cap")
+    parser.add_argument("--benchmark-fragments", action="store_true",
+                        help="Use the Fig. 2g–h cross-length protocol with a revised --ckpt")
+    parser.add_argument("--archived-mq", dest="contig_policy", action="store_const", const=ARCHIVED_MQ_POLICY,
+                        help="Use the archived 1500 bp MQ geometry for Fig. 3 inputs")
     args = parser.parse_args()
+    if args.models_dir and (args.cfg or args.benchmark_fragments):
+        parser.error("--cfg and --benchmark-fragments are only valid with --ckpt")
+    if args.ckpt and args.contig_policy:
+        parser.error("--archived-mq requires --models-dir")
+    if args.max_chunk < 1:
+        parser.error("--max-chunk must be positive")
+    try:
+        statuses = predict_fasta(args)
+    except (OSError, ValueError, KeyError, RuntimeError) as exc:
+        parser.exit(1, f"Euktect prediction failed: {exc}\n")
+    print(f"Scored {statuses['scored']} records; skipped {statuses['skipped_le_500']} records at ≤500 bp.",
+          file=sys.stderr)
 
-    # Clear existing output file
-    if os.path.exists(args.output):
-        os.remove(args.output)
-
-    # Initialize hardware configuration
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    
-    # Load model and configurations
-    model_loader = ModelLoader(
-        cfg_path=args.cfg,
-        ckp_path=args.ckpt,
-        device=device,
-        max_chunk=args.max_chunk
-    )
-
-    # Process input sequences
-    fasta = Fasta(args.input)
-    for seq_id in tqdm(fasta.keys(), desc="Processing sequences"):
-        sequence = str(fasta[seq_id])
-        probs = model_loader.predict(sequence)
-        model_loader.save_results_to_csv(seq_id, probs, args.output)
-
-    print(f"Prediction report generated at: {args.output}")
 
 if __name__ == "__main__":
     main()
