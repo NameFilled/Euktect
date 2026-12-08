@@ -1,0 +1,6 @@
+"Metric","Reference_Layer","Compared_Layer","W_Statistic","P_Value","Effect_Size","Significance"
+"val_loss","Layer 4","Layer 1",14136,2.47910061521569e-90,-0.8233,"***"
+"val_loss","Layer 4","Layer 2",44114,4.72130672145012e-28,-0.448575,"***"
+"val_loss","Layer 4","Layer 3",59995.5,9.28734188839841e-10,-0.25005625,"***"
+"val_loss","Layer 4","Layer 5",74501.5,0.0924937901915151,-0.06873125,"ns"
+"val_loss","Layer 4","Layer 6",85951.5,0.0686065263439947,0.07439375,"ns"

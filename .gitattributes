@@ -1,0 +1,2 @@
+# Preserve the archived plotting inputs byte for byte across platforms.
+reproduction/inputs/** -text

@@ -1,0 +1,20 @@
+{
+  "classified_receipt_sha256": "d90597999176cd0d40fa42fce3f14f512f4e00fa8add5d9f146b945669e54e43",
+  "bound_mash_classification_sha256": "28d2c8bc9a0900f998808a0075cf9e4603f1b643139cfe1b275ce2aeb3c1b621",
+  "classified_mags_sha256": "d8ac59a31feb791b49731961b8cd8ce0419891b12d835e0c722ff01bb6ad1055",
+  "cohort_sha256": "09fb23e465c545892a47580abe51fffdceab8ec13d742af6b064bca52df1abcd",
+  "mags": 819,
+  "taxonomy_groups": 138,
+  "quality_ring_rule": "final_MAG_quality",
+  "unmapped_classes": [],
+  "groups_with_both_sgb_types": 0,
+  "runner_sha256": "043a81855ed2b8ad54f9e573d727765998a90e4925ed0355010b8a0f4ba98b27",
+  "outputs_sha256": {
+    "unique_taxnomy.txt": "eab54b0bc9703e7060b1bd07d4836c89d2ea7efe5ce869749261b23cc5706b72",
+    "global.txt": "8af2197506cb9fd066731ee1b80a8fad440c2441a577b65374cabb45be633fff",
+    "background.txt": "cead2c65da09b4de4e1281d64b6fa1b1df4292dd6946bc46f5aa3ceacf2de275",
+    "node.txt": "f5885f97cef589821b3b44f637df376066973cefa0020fa1ea5bf7803b9df134",
+    "ring.txt": "bf59b90c06fa8ed3f89a066bd418ed9331e023b78b78354890803490927f0432",
+    "taxonomy_counts.csv": "a962b262edd94e4e756ed6d8d38776c05abc27bfd727b75a89162ef0a3f12906"
+  }
+}

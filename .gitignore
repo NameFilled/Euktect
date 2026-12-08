@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.venv*/
+*.fai
+/model_ckpt_cfg/
+*.ckpt
+*_inference.pt

@@ -1,0 +1,23 @@
+{
+  "panel_rule": "Within each single-cluster contrast, exclude repeated descriptions as enrichplot's intersect split does, take the ten lowest raw p-values, and display them alphabetically.",
+  "differential_receipt_sha256": "4a99667ec3c725274321d105412663d6664011fac6fcfc46a0bd5670413f962a",
+  "matrix_receipt_sha256": "c9065f0c8155e078f201a6f7ae52cb5e17d0b0c4d13fdcfb2709f39ca62024ac",
+  "scoring_index_sha256": "908416d2633e4d3c02752d944d5834a8cda574a8f0c07cc97617cd88d0024fd4",
+  "snapshot_receipt_sha256": "e395ecdbaaceae736fac7b11feb7280180d7822e8b5734eb13b0537612927648",
+  "preparer_sha256": "6fe20165942fb1d225638f5607f6746879a464c3eecbb3635869097856cb141d",
+  "inputs": {
+    "CARR-CBRR": {
+      "enrichment_receipt_sha256": "9ce050a5c3c4d335348d4289bd583521fa966a2720542115740f04947a270bfc",
+      "query_sha256": "96f8d1894e7458a18924359f51edc30204db32d81b621e4c16ce4ccce2aaf875",
+      "mapped_query_kos": 801,
+      "all_significant_pathways": 51
+    },
+    "CARC-CBRC": {
+      "enrichment_receipt_sha256": "234b7daf6bd68a7d6b13d3129c401609a1dd349f44669c6a67723ca2127dc43e",
+      "query_sha256": "4ffb97de0668da9b5cdf447a614ae1dbc11e474c95424f6cd3fd4961e5ec3796",
+      "mapped_query_kos": 31,
+      "all_significant_pathways": 0
+    }
+  },
+  "output_sha256": "b45d0bc309a06503c7018abfdbdd78a7a45e0fecccff8cb19a7e9b5e2496b90f"
+}

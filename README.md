@@ -1,241 +1,63 @@
-## Euktect: A Deep Learning Model for Alignment-Free Taxonomic Classification of Eukaryotic DNA Sequences in Metagenomes
+# Euktect
 
-Euktect is a deep learning model built upon the Hyena-DNA architecture, designed for alignment-free taxonomic classification of DNA sequences. With Euktect, you can classify DNA sequences across various taxonomic levels without the need for sequence alignment.
+Euktect uses HyenaDNA to identify eukaryotic sequences in metagenomic assemblies and to support eukaryotic MAG refinement. The revised manuscript models, benchmark FASTAs, MAGs and Supplementary Datasets 1–6 are available in [Figshare v2](https://doi.org/10.6084/m9.figshare.29345837.v2). Earlier model and dataset files remain in [Figshare v1](https://doi.org/10.6084/m9.figshare.29345837.v1) and the [GitHub model releases](https://github.com/NameFilled/Euktect/releases).
 
-------
+## Quick start on CPU
 
-## Setup
+Clone the repository and install the inference dependencies. The command-line tools use the bundled standalone implementation from [HyenaDNA](https://github.com/HazyResearch/hyena-dna/tree/d553021b483b82980aa4b868b37ec2d4332e198a). CPU inference needs neither CUDA nor a compiled Flash Attention extension.
 
-### Quick Start (Bioconda, CPU-only)
-
-For a quick setup of the CPU-only environment, you can install Euktect via Bioconda:
-
-```bash
-# Create and install the environment
-conda install mamba -n base -c conda-forge
-mamba create -n euktect -c bioconda euktect
-# Activate the environment
-conda activate euktect
+```sh
+git clone https://github.com/NameFilled/Euktect.git
+cd Euktect
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.9.1 torchvision==0.24.1
+python -m pip install -r requirements.txt
 ```
 
-In this environment, the `euktect-predict` and `euktect-refine` commands are available to replace `predict.py` and `refine.py`.
+For GPU inference, install matching CUDA builds of PyTorch 2.9.1 and torchvision 0.24.1 using the [PyTorch installation instructions](https://pytorch.org/get-started/previous-versions/) and pass `--device cuda:0`. The examples below use the CPU. The [Bioconda package](https://bioconda.github.io/recipes/euktect/README.html) is the historical installation for its published command-line tools.
 
-### Standard Installation (GPU)
+Download and extract `model_ckpt_cfg.zip` from [Figshare v2](https://doi.org/10.6084/m9.figshare.29345837.v2). Keep the JSON configurations next to their `*_inference.pt` files. To check the installation, generate one synthetic 500 bp fragment and score it.
 
-1. **Clone the Repository** (including submodules):
-
-   ```bash
-   git clone --recurse-submodules git@github.com:NameFilled/Euktect.git
-   ```
-
-2. **Create a Conda Environment** (recommended):
-
-   ```bash
-   conda create -n Euktect python=3.8
-   conda activate Euktect
-   ```
-
-3. **Install PyTorch and CUDA** (ensure your CUDA driver is >= 11.7，**Recommended**: Use mamba or miniconda for faster installation):
-   
-   **Option 1 — Using mamba** 
-   
-   ```bash
-   conda install mamba -n base -c conda-forge
-   mamba install pytorch torchvision torchaudio pytorch-cuda -c pytorch -c nvidia
-   ```
-   
-   **Option 2 — Using conda**
-   
-   ```bash
-   conda install pytorch torchvision torchaudio pytorch-cuda -c pytorch -c nvidia
-   ```
-   
-   **Option 3 — Using pip (based on your CUDA version)**
-   
-   First, check your CUDA version:
-   
-   ```bash
-   nvidia-smi
-   ```
-   
-   Then install the corresponding PyTorch build (examples below):
-   
-   ```bash
-   # CUDA 12.8
-   pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128
-   
-   # CUDA 11.8
-   pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
-   
-   ```
-   
-   > ⚠️ Make sure your system CUDA driver version is **equal to or newer than** the one you select above.
-   
-4. **Install Python Dependencies**:
-
-   ```bash
-   pip install -r requirements.txt
-   ```
-   
-5. **Install Flash Attention**:
-
-   ```bash
-   cd hyena-dna
-   git submodule update --init
-   cd flash-attention
-   git submodule update --init
-   pip install -e . --no-build-isolation
-   ```
-   
-> **Note:** If you encounter issues with environment compatibility, you can also refer to the [Hyena-DNA repository](https://github.com/HazyResearch/hyena-dna) for setup instructions.
-
-------
-
-## Model Usage
-
-Before running predictions, download the model checkpoint (`.ckpt`) and configuration file (`.yaml`) from the [Releases](https://github.com/NameFilled/Euktect/releases) page.
-
-```bash
-# Using the packaged command (Bioconda installation)
-euktect-predict \
-  --input <path_to_fasta_file> \
-  --ckpt <path_to_model_ckpt> \
-  --cfg <path_to_model_cfg> \
-  --output <path_to_report_output>
-
-# OR using the python script directly
-python predict.py \
-  --input <path_to_fasta_file> \
-  --ckpt <path_to_model_ckpt> \
-  --cfg <path_to_model_cfg> \
-  --output <path_to_report_output>
+```sh
+python -c 'print(">example\n" + "ACGT" * 125)' > example.fasta
+python predict.py --input example.fasta --output prediction.csv \
+  --ckpt model_ckpt_cfg/superkingdom/euktect_500bp_inference.pt --device cpu
 ```
 
-- **Optional**: `--max_chunk` to set the maximum number of sequence chunks (default: 10).
+The CSV contains `sequence_id`, `label_0_probability` through `label_3_probability`, and `predict_label` for the revised superkingdom models. The class order is 0 Eukaryote, 1 Bacteria, 2 Archaea, 3 Virus. Fixed-length predictions require A/C/G/T fragments of the model's input length. Use `--benchmark-fragments` for the published cross-length benchmark protocol.
 
-The prediction results will be saved as a CSV file with the following columns:
+## MAG refinement
 
+Predict contig probabilities using the three models in the extracted Figshare v2 bundle.
+
+```sh
+python predict.py --input mag.fasta --models-dir model_ckpt_cfg \
+  --output mag-probabilities.csv --device cpu
 ```
-sequence_id,prob_label_0,...,prob_label_n,predict_label
+
+The downstream workflow skips contigs of at most 500 bp. It routes the remaining contigs to the 500, 1000 or 1500 bp model, scores at most ten windows, and applies softmax to the mean window logits. A selected window containing an ambiguous base produces an error naming the contig. For the archived Fig. 3 MQ geometry, `--archived-mq` uses the historical 1500 bp window policy. Use it for matching MQ inputs whose eligible contigs route to the 1500 bp model.
+
+Install [EukCC](https://github.com/Finn-Lab/EukCC) and its database, and make the executable available on `PATH` or provide `--eukcc /path/to/eukcc`. For the published runs, the reference tool version was EukCC 2.1.2. Specify the input MAG grade. LQ candidates are searched for an HQ solution first, then for an MQ solution. MQ candidates are searched for an HQ solution.
+
+```sh
+python refine.py --fasta mag.fasta --prob-file mag-probabilities.csv \
+  --workdir mag-refinement --eukcc-db /path/to/eukcc-db --input-mag-quality LQ --threads 4
 ```
 
-The label mappings for each model are defined below.
+Use `--archived-search` to select the first passing point as in the archived Fig. 3 search. The default search continues toward a smaller passing threshold among visited points. Output includes the threshold CSV in `report/` and a passing FASTA in `refined_result/`, when available. Per-point EukCC logs are in `runs/`. Use a fresh work directory for a repeat of the same MAG stem.
 
-### Superkingdom Model
+## Historical model releases and Fig. 5
 
-| Label | Class     |
-| ----- | --------- |
-| 0     | Eukaryote |
-| 1     | Bacteria  |
-| 2     | Archaea   |
-| 3     | Virus     |
+The legacy `--cfg checkpoint.yaml --ckpt checkpoint.ckpt` syntax is supported. For the tensor-only Figshare v2 Fig. 5 exports, pass the `*_inference.pt` path. The matching JSON is read automatically. Historical FASTA scoring uses the original public CLI's padding, separator token and last-position decoder. The archived panel-specific preprocessing is needed to reproduce historical Fig. 5 evaluations.
 
-### Fungal Phylum Multi-class Model
+- The fungal phylum model labels follow the release order. Ascomycota, Basidiomycota, Blastocladiomycota, Chytridiomycota, Cryptomycota, Microsporidia, Mucoromycota, Olpidiomycota, Sanchytriomycota and Zoopagomycota.
+- The Candida classifiers are binary at each rank. Class 0 is the target group and class 1 is the remaining group at the preceding rank. The archive calls the order-level model `Serinales_order.ckpt`, while the historical README referred to Saccharomycetales. Use the checkpoint and cohort label from the corresponding archive.
 
-| Label | Phylum             |
-| ----- | ------------------ |
-| 0     | Ascomycota         |
-| 1     | Basidiomycota      |
-| 2     | Blastocladiomycota |
-| 3     | Chytridiomycota    |
-| 4     | Cryptomycota       |
-| 5     | Microsporidia      |
-| 6     | Mucoromycota       |
-| 7     | Olpidiomycota      |
-| 8     | Sanchytriomycota   |
-| 9     | Zoopagomycota      |
+## Paper reproduction
 
-### Candida Genus Multi-level Model
-
-Each level uses a binary classifier with the following label encodings:
-
-- **Kingdom**: Fungi (0), Other Eukaryote (1)
-- **Phylum**: Ascomycota (0), Other Fungi (1)
-- **Class**: Pichiomycetes (0), Other Ascomycota (1)
-- **Order**: Saccharomycetales (0), Other Pichiomycetes (1)
-- **Family**: Debaryomycetaceae (0), Other Saccharomycetales (1)
-- **Genus**: Candida (0), Other Debaryomycetaceae (1)
-
->**Note:** The model ckpt&cfg and datasets used in article can be accessed in  https://doi.org/10.6084/m9.figshare.29345837
-
-------
-
-## MAG Refinement Workflow
-
-To refine eukaryotic metagenome-assembled genomes (MAGs), combine Euktect’s superkingdom predictions with a MAG quality tool such as EukCC.
-
-1. **Predict MAG Sequences**:
-
-   ```bash
-   # Using the packaged command (Bioconda installation)
-   euktect-predict \
-     --input <path_to_MAG_fasta> \
-     --ckpt <superkingdom_model_ckpt> \
-     --cfg <superkingdom_model_cfg> \
-     --output <path_to_report_output>
-
-   # OR using the python script
-   python predict.py \
-     --input <path_to_MAG_fasta> \
-     --ckpt <superkingdom_model_ckpt> \
-     --cfg <superkingdom_model_cfg> \
-     --output <path_to_report_output>
-   ```
-
-2. **Install EukCC and Dependencies**:
-
-   ```bash
-   pip install eukcc
-   ```
-
-   Additional dependencies:
-
-   - metaeuk==4.a0f584d
-   - pplacer
-   - epa-ng==0.3.8
-   - hmmer==3.3
-   - minimap2
-   - bwa
-   - samtools
-
-   Download the EukCC database as described in the [EukCC repository](https://github.com/EBI-Metagenomics/EukCC).
-
-3. **Run Refinement**:
-
-   ```bash
-   # Using the packaged command (Bioconda installation)
-   euktect-refine \
-     --fasta <path_to_MAG_fasta> \
-     --prob_file <path_to_report_output> \
-     --workdir <path_to_workdir> \
-     --eukcc_db <path_to_eukcc_db>
-
-   # OR using the python script
-   python refine.py \
-     --fasta <path_to_MAG_fasta> \
-     --prob_file <path_to_report_output> \
-     --workdir <path_to_workdir> \
-     --eukcc_db <path_to_eukcc_db>
-   ```
-    - **Optional**: `--input_MAG_quality` to set the initial MAG quality level (default: LQ).
-   If set to LQ, the refinement will sequentially search for HQ and MQ bins;
-   if set to MQ, it will only search for HQ bins.
-
-4. **Review Output in `workdir/`**:
-
-   ```plaintext
-   workdir/
-   ├── report/                 # Q:uality assessment reports
-   ├── log/                    # Processing logs
-   ├── refined_result/         # Final refined MAG sequences
-   ├── refined/                # Intermediate filtered sequences
-   └── eukcc_refined_result/   # Original EukCC output
-   ```
-
-Refined MAG sequences will be available in the `workdir/refined_result/` directory.
+[Reproduction instructions](reproduction/README.md) show how to score the two published test partitions and regenerate the updated benchmark, MAG and cohort panels from Figshare v2. Large models and datasets are distributed through Figshare.
 
 ## Citation
 
-If you use Euktect in your research, please cite the following paper:
-
-> Peng Y, Ji B, Wang Y, et al. Euktect: Enhanced Eukaryotic Sequence Detection and Classification in Metagenomes via the DNA Language Model[J]. bioRxiv, 2025: 2025.06. 19.660294.
+Peng Y, Ji B, Wang Y, et al. Euktect: Enhanced Eukaryotic Sequence Detection and Classification in Metagenomes via the DNA Language Model. bioRxiv (2025). [Preprint DOI](https://doi.org/10.1101/2025.06.19.660294)

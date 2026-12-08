@@ -1,0 +1,11 @@
+,Ascomycota,Basidiomycota,Blastocladiomycota,Chytridiomycota,Cryptomycota,Microsporidia,Mucoromycota,Olpidiomycota,Sanchytriomycota,Zoopagomycota
+Ascomycota,773,78,6,38,4,20,46,6,9,20
+Basidiomycota,113,809,4,47,2,3,13,3,0,6
+Blastocladiomycota,12,3,964,8,1,2,9,0,0,1
+Chytridiomycota,45,58,12,831,0,6,24,9,4,11
+Cryptomycota,25,1,7,16,870,20,38,0,19,4
+Microsporidia,16,1,2,5,1,936,33,0,4,2
+Mucoromycota,36,21,2,17,3,17,891,0,6,7
+Olpidiomycota,8,6,4,12,0,0,0,969,0,1
+Sanchytriomycota,0,0,1,3,4,6,7,0,979,0
+Zoopagomycota,58,56,8,32,4,46,57,0,6,733

@@ -1,0 +1,15 @@
+subtype_name
+cured_meat_after_ripening
+cured_meat_before_ripening
+cheese_after_ripening;rind
+cheese_before_ripening;rind
+cheese_after_ripening;core
+cheese_before_ripening;core
+brine
+sausage_after_ripening
+sausage_before_ripening
+meat_batter
+fresh_meat_after_ripening
+rawcarcasses;meat_before_processing
+whey
+raw_milk

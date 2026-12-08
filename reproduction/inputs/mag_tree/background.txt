@@ -1,0 +1,4 @@
+
+K__Fungi	annotation_background_color	#D0D3D6
+
+K__Viridiplantae	annotation_background_color	#707071

@@ -1,0 +1,6 @@
+"Metric","Reference","Compared","W_Statistic","P_Value","Effect_Size","Significance"
+"val_loss","d_model 2048","d_model 64",5455.5,3.62837639754864e-115,-0.93180625,"***"
+"val_loss","d_model 2048","d_model 128",15540.5,1.33473860687528e-86,-0.80574375,"***"
+"val_loss","d_model 2048","d_model 256",22593,4.46715212437883e-69,-0.7175875,"***"
+"val_loss","d_model 2048","d_model 512",46319,6.60731956135605e-25,-0.4210125,"***"
+"val_loss","d_model 2048","d_model 1024",57357,4.25052436388171e-12,-0.2830375,"***"
