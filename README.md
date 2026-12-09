@@ -15,7 +15,7 @@ python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.
 python -m pip install -r requirements.txt
 ```
 
-For GPU inference, install matching CUDA builds of PyTorch 2.9.1 and torchvision 0.24.1 using the [PyTorch installation instructions](https://pytorch.org/get-started/previous-versions/) and pass `--device cuda:0`. The examples below use the CPU. The [Bioconda package](https://bioconda.github.io/recipes/euktect/README.html) is the historical installation for its published command-line tools.
+For NVIDIA GPU inference, follow the [GPU installation guide](docs/gpu-installation.md) to set up a CUDA-enabled environment and verify GPU access. The [Bioconda package](https://bioconda.github.io/recipes/euktect/README.html) is the historical installation for its published command-line tools.
 
 Download and extract `model_ckpt_cfg.zip` from [Figshare v2](https://doi.org/10.6084/m9.figshare.29345837.v2). Keep the JSON configurations next to their `*_inference.pt` files. To check the installation, generate one synthetic 500 bp fragment and score it.
 
@@ -56,7 +56,11 @@ The legacy `--cfg checkpoint.yaml --ckpt checkpoint.ckpt` syntax is supported. F
 
 ## Paper reproduction
 
-[Reproduction instructions](reproduction/README.md) show how to score the two published test partitions and regenerate the updated benchmark, MAG and cohort panels from Figshare v2. Large models and datasets are distributed through Figshare.
+Start with the [reproduction guide](reproduction/README.md) and download the required archives from [Figshare v2](https://doi.org/10.6084/m9.figshare.29345837.v2).
+
+- **Regenerate figure panels.** Extract `Euktect_supplementary_datasets_1-6.zip` and follow [Rebuild the figure layers](reproduction/README.md#rebuild-the-figure-layers). The guide includes separate steps for the Fig. 3h tree and the Fig. 5c 4-mer clustering.
+- **Re-run Euktect benchmark inference.** Extract `euk_benchmark.zip` and `model_ckpt_cfg.zip`, then follow [Fig. 2g–h model scoring](reproduction/README.md#fig-2gh-model-scoring) for the species-level Test set and the taxonomic Leaveout test set. Use the CPU setup above or the [GPU setup](docs/gpu-installation.md).
+- **Repeat MAG refinement.** Extract `all_MAG.zip` for the published example and follow [MAG refinement](#mag-refinement). See [Raw-input coverage](reproduction/README.md#raw-input-coverage) for the inputs required to repeat the cohort analyses.
 
 ## Citation
 
